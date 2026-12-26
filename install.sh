@@ -166,6 +166,14 @@ link_packages() {
 }
 
 finish() {
+  # picom can stop when its configuration file is moved while it is running.
+  if ((PICOM_ON)); then
+    sleep 1
+    if ! pgrep -u "$EUID" -x picom >/dev/null; then
+      say "Starting picom again"
+      setsid -f "$TARGET/.config/bspwm/scripts/compositor" >/dev/null 2>&1
+    fi
+  fi
   if has bspwm && [[ ! -e $TARGET/.config/bspwm/panel/ciudad.json ]]; then
     say "Weather: edit ~/.config/bspwm/panel/ciudad.json with your city"
     run cp -- "$REPO/assets/ciudad.example.json" "$TARGET/.config/bspwm/panel/ciudad.json"
@@ -189,6 +197,8 @@ if ! ((DRY)); then command -v stow >/dev/null || die "stow is not installed: sud
 trap restore_on_error ERR EXIT
 trap 'exit 130' INT TERM
 if has bspwm; then build_helpers; build_art; fi
+PICOM_ON=0
+if ! ((DRY)) && has picom && [[ -x $TARGET/.config/bspwm/scripts/compositor ]] && pgrep -u "$EUID" -x picom >/dev/null; then PICOM_ON=1; fi
 clear_the_way
 link_packages
 MOVED=()                        # linked: from here on, the backup stays where it is
