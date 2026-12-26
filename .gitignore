@@ -78,6 +78,7 @@ mimeinfo.cache
 **/bspwm/bloqueo/*.jpg
 **/bspwm/bloqueo/*.ttf
 *.mp4
+!assets/demo.mp4
 *.webm
 *.ttf
 *.otf

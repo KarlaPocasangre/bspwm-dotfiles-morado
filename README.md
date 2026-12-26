@@ -6,13 +6,19 @@ A dark purple **bspwm** desktop for Linux Mint, with bars, panels and lock scree
 
 **English** · [Español](README.es.md)
 
-<!-- Screenshots: save them in assets/screenshots/ and remove this comment
-<img src="assets/screenshots/desktop.png" alt="Desktop with the two bars" width="90%">
+<img src="assets/screenshots/desktop.jpg" alt="Desktop with the side bar, the top islands and the music bars" width="100%">
 
-| App menu | Dashboard | Lock screen |
-| :---: | :---: | :---: |
-| <img src="assets/screenshots/menu.png" alt="App menu"> | <img src="assets/screenshots/dashboard.png" alt="Calendar, weather and music"> | <img src="assets/screenshots/lock.png" alt="Lock screen"> |
--->
+| App menu | Dashboard |
+| :---: | :---: |
+| <img src="assets/screenshots/menu.jpg" alt="App menu with categories and search"> | <img src="assets/screenshots/dashboard.jpg" alt="Calendar, weather and music"> |
+| **Session** | **Lock screen** |
+| <img src="assets/screenshots/session.jpg" alt="Lock, suspend, log out, restart and shut down"> | <img src="assets/screenshots/lock.jpg" alt="Lock screen with clock and password box"> |
+| **Tiling** | **Shortcuts** |
+| <img src="assets/screenshots/tiling.jpg" alt="Three terminals in tiles"> | <img src="assets/screenshots/shortcuts.jpg" alt="List of keyboard shortcuts"> |
+
+<a href="assets/demo.mp4"><img src="assets/demo.webp" alt="Bars, panels, app menu and session card in motion" width="80%"></a>
+
+[Watch the full video](assets/demo.mp4) (38 s, no sound)
 
 </div>
 
@@ -130,7 +136,7 @@ Your earlier files stay in `~/.dotfiles-backup/`; copy them back if you want the
 
 ## Credits
 
-Dracula Icons, Kokoro, Nerd Fonts, picom, Bibata and Mint-Y belong to their authors and are downloaded or used from the system, not redistributed here. The wallpaper is not included.
+Dracula Icons, Kokoro, Nerd Fonts, picom, Bibata and Mint-Y belong to their authors and are downloaded or used from the system, not redistributed here. The wallpapers in the screenshots are art of *Wuthering Waves* (Kuro Games); they are not included and not covered by the license.
 
 ## License
 

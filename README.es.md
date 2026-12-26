@@ -6,13 +6,19 @@ Un escritorio **bspwm** morado oscuro para Linux Mint, con barras, paneles y pan
 
 [English](README.md) · **Español**
 
-<!-- Capturas: guárdalas en assets/screenshots/ y quita este comentario
-<img src="assets/screenshots/desktop.png" alt="Escritorio con las dos barras" width="90%">
+<img src="assets/screenshots/desktop.jpg" alt="Escritorio con la barra lateral, las islas de arriba y las barras de música" width="100%">
 
-| Menú | Tablero | Bloqueo |
-| :---: | :---: | :---: |
-| <img src="assets/screenshots/menu.png" alt="Menú de aplicaciones"> | <img src="assets/screenshots/dashboard.png" alt="Calendario, clima y música"> | <img src="assets/screenshots/lock.png" alt="Pantalla de bloqueo"> |
--->
+| Menú | Tablero |
+| :---: | :---: |
+| <img src="assets/screenshots/menu.jpg" alt="Menú de aplicaciones con categorías y búsqueda"> | <img src="assets/screenshots/dashboard.jpg" alt="Calendario, clima y música"> |
+| **Sesión** | **Bloqueo** |
+| <img src="assets/screenshots/session.jpg" alt="Bloquear, suspender, cerrar sesión, reiniciar y apagar"> | <img src="assets/screenshots/lock.jpg" alt="Pantalla de bloqueo con reloj y contraseña"> |
+| **Mosaico** | **Atajos** |
+| <img src="assets/screenshots/tiling.jpg" alt="Tres terminales en mosaico"> | <img src="assets/screenshots/shortcuts.jpg" alt="Lista de atajos de teclado"> |
+
+<a href="assets/demo.mp4"><img src="assets/demo.webp" alt="Barras, paneles, menú y tarjeta de sesión en movimiento" width="80%"></a>
+
+[Ver el video completo](assets/demo.mp4) (38 s, sin sonido)
 
 </div>
 
@@ -128,7 +134,7 @@ Tus archivos anteriores siguen en `~/.dotfiles-backup/`; cópialos de vuelta si 
 
 ## Créditos
 
-Dracula Icons, Kokoro, Nerd Fonts, picom, Bibata y Mint-Y son de sus autores: se descargan o se usan desde el sistema, no se redistribuyen aquí. El fondo de pantalla no está incluido.
+Dracula Icons, Kokoro, Nerd Fonts, picom, Bibata y Mint-Y son de sus autores: se descargan o se usan desde el sistema, no se redistribuyen aquí. Los fondos de las capturas son arte de *Wuthering Waves* (Kuro Games); no se incluyen ni los cubre la licencia.
 
 ## Licencia
 
