@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# musica [poner|quitar]   barras que siguen la música; sin nada, alterna
+D="$HOME/.config/bspwm/musica"; Q="$D/quitada"
+case ${1:-} in
+  arrancar) [ -e "$Q" ] && exit ;;
+  poner) rm -f "$Q" ;;
+  quitar) touch "$Q" ;;
+  *) if [ -e "$Q" ]; then rm -f "$Q"; else touch "$Q"; fi ;;
+esac
+if [ -e "$Q" ]; then pkill -u "$USER" -x barras-musica
+else pgrep -u "$USER" -x barras-musica >/dev/null || setsid -f "$D/barras-musica" >/dev/null 2>&1; fi

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Picom 12.5 con animaciones; si falta o falla al arrancar, el de Mint sin ellas.
+# "compositor simple" usa directamente el de Mint.
+pgrep -u "$USER" -x picom >/dev/null && { pkill -u "$USER" -x picom; sleep 1; }
+N="$HOME/.local/opt/picom-12.5/bin/picom"
+if [ "$1" != simple ] && [ -x "$N" ]; then
+  "$N" --config "$HOME/.config/picom/picom-12.conf" & p=$!
+  sleep 2; kill -0 $p 2>/dev/null && exit 0
+fi
+exec /usr/bin/picom --config "$HOME/.config/picom/picom.conf"

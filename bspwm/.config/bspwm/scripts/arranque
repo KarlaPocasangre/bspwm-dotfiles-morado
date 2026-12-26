@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Programas que acompañan a la sesión. Solo arranca lo que no esté ya abierto.
+DIR="$HOME/.config/bspwm"
+uno() { pgrep -u "$USER" -f -- "$1" >/dev/null || { shift; "$@" & }; }
+
+
+# La barra (libxcb-cursor) solo mira aquí el tema del cursor, no las variables.
+printf 'Xcursor.theme: %s\nXcursor.size: %s\n' "$XCURSOR_THEME" "$XCURSOR_SIZE" | xrdb -merge
+xsetroot -cursor_name left_ptr
+setxkbmap -layout latam -option terminate:ctrl_alt_bksp
+xset s 600 600
+id=$(xinput list --name-only | grep -i touchpad | head -1)
+if [ -n "$id" ]; then
+  xinput set-prop "$id" "libinput Tapping Enabled" 1 2>/dev/null
+  xinput set-prop "$id" "libinput Natural Scrolling Enabled" 1 2>/dev/null
+fi
+
+uno '^xsettingsd'  xsettingsd
+"$DIR/scripts/fondo"
+pgrep -u "$USER" -x picom >/dev/null || "$DIR/scripts/compositor" &
+uno 'scripts/fondo-animado$' "$DIR/scripts/fondo-animado"
+"$DIR/scripts/musica" arrancar                # barras que siguen la música
+uno '^dunst'       dunst
+uno 'panel/panel\.py$' "$HOME/.config/bspwm/panel/panel.py"   # tablero, ajustes, avisos e indicador
+"$HOME/.config/polybar/lanzar.sh"
+sleep 1
+
+# Puente para que polybar muestre los iconos modernos
+uno 'polybar/bandeja.py' "$HOME/.config/polybar/bandeja.py"
+sleep 1
+uno '^nm-applet'   nm-applet
+uno 'blueman-applet' blueman-applet
+uno 'claude-usage-tray$' "$HOME/.local/bin/claude-usage-tray"
+uno 'bitwarden'    flatpak run --command=bitwarden.sh com.bitwarden.desktop --autostart
+uno 'polkit-gnome-authentication-agent-1' /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1
+"$DIR/scripts/vigilante"    # bloquea al suspender y tras 10 min
+uno 'pantallas vigilar' "$DIR/scripts/pantallas" vigilar

@@ -1,0 +1,7 @@
+/* Archivos: como en el diseño */
+.nemo-window .sidebar, .nemo-window .sidebar .view, .nemo-window .sidebar iconview, .nemo-window .sidebar row { background-color: #11101b; color: #d5dcfa; }
+.nemo-window .sidebar .view.cell:selected, .nemo-window .sidebar row.cell:selected, .nemo-window .sidebar .view:selected {
+  background-color: #302a4a; color: #c8adff; }
+label:disabled selection, row:selected label:disabled, label:disabled:selected, .view:disabled:selected, entry selection:disabled { color: #3b3857; }
+menu, .menu, .context-menu { border: 1px solid #565f89; }
+scale slider, scale slider:hover { background-color: #d5dcfa; border-color: #c8adff; }

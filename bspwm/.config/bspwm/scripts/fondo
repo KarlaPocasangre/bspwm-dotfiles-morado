@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+F="$HOME/Vídeos/Fondos/denia-4k.jpg"
+[ -r "$F" ] || exec xsetroot -solid "#181626"      # sin imagen: color liso
+exec feh --no-fehbg --bg-fill "$F"

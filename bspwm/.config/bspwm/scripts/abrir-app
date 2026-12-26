@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# abrir-app ARCHIVO.desktop
+# Las que piden contraseña con pkexec necesitan que quien las lanza siga vivo;
+# «gio launch» termina enseguida y pkexec se niega a abrirlas.
+x=$(sed -n '/^\[Desktop Entry\]/,/^\[Desktop Action/s/^Exec=//p' "$1" | head -1)
+if [[ $x =~ ^(env\ .*)?pkexec\  ]]; then
+  bash -c "$(sed 's/ %[a-zA-Z]//g' <<<"$x"); :"
+else
+  exec gio launch "$1"
+fi

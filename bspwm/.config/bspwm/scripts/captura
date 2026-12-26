@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Sin argumentos: elegir una zona o ventana. "todo": pantalla completa.
+d="$HOME/Imágenes/Capturas de pantalla"; mkdir -p "$d"; f="$d/Captura $(date '+%Y-%m-%d %H-%M-%S').png"
+if [ "$1" = todo ]; then maim -u "$f"; else maim -u -s "$f"; fi || { rm -f -- "$f"; exit 0; }
+xclip -selection clipboard -t image/png -i "$f"
+notify-send -i "$f" "Captura guardada" "También está copiada para pegar"

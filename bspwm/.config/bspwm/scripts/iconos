@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# iconos dracula|kokoro|mint  ·  cambia los iconos de Archivos, menú, barra y avisos (solo en bspwm)
+case ${1:-} in dracula) T=Dracula ;; kokoro) T=Kokoro-Dark ;; mint) T=Mint-Y-Purple ;; *) echo "Uso: iconos dracula|kokoro|mint"; exit 1 ;; esac
+C="$HOME/.config"
+sed -i --follow-symlinks "s|^\(Net/IconThemeName \).*|\1\"$T\"|" "$C/xsettingsd/xsettingsd.conf"
+sed -i --follow-symlinks "s|^\( *icon-theme: \).*|\1\"$T\";|" "$C/rofi/config.rasi" "$C/rofi/menu-apps.rasi"
+sed -i --follow-symlinks "s|^\( *icon_theme = \).*|\1\"$T\"|" "$C/dunst/dunstrc"
+sed -i --follow-symlinks "s|^IconTheme=.*|IconTheme=$T|" "$HOME/.themes/Morado/index.theme"
+pkill -HUP -x xsettingsd
+"$C/bspwm/scripts/barra"
+pkill -u "$USER" -f "panel/panel\.py$"; sleep 0.3; "$HOME/.config/bspwm/scripts/panel"   # el menú también enseña iconos

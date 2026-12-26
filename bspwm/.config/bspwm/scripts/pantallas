@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Pantallas: pantallas [extender|monitor|laptop|duplicar|menu|vigilar]
+# Sin argumentos aplica el último modo elegido. Si falta el monitor, usa la laptop.
+# Otros nombres de salida (xrandr --query): ponerlos en ~/.config/bspwm/local.sh
+EXT=HDMI-1; LAP=eDP-1
+[ -r "$HOME/.config/bspwm/local.sh" ] && . "$HOME/.config/bspwm/local.sh"
+W1=("1 web" "2 código" "3 term" "4 datos"); W2=("5 notas" "6 juegos")
+GUARDADO="$HOME/.config/bspwm/modo-pantallas"
+YO=$(readlink -f "$0")
+
+hay_monitor() { xrandr --query | grep -q "^$EXT connected"; }
+
+# Deja en el monitor $1 los escritorios $2..., moviéndolos con sus ventanas.
+colocar() {
+  local m=$1 d id; shift
+  for d; do
+    id=$(bspc query -D --names | grep -nFx -- "$d" | head -1 | cut -d: -f1)
+    if [ -z "$id" ]; then bspc monitor "$m" -a "$d"; continue; fi
+    id=$(bspc query -D | sed -n "${id}p")
+    [ "$(bspc query -M -d "$id" --names)" = "$m" ] && continue
+    # un monitor no puede quedarse sin escritorios
+    local de; de=$(bspc query -M -d "$id" --names)
+    [ "$(bspc query -D -m "$de" | wc -l)" -le 1 ] && bspc monitor "$de" -a tmp
+    bspc desktop "$id" -m "$m"
+  done
+}
+
+# Quita los escritorios que no son de los seis; sus ventanas pasan al primero.
+limpiar() {
+  local id n i=0; local -a ids nombres
+  mapfile -t ids < <(bspc query -D); mapfile -t nombres < <(bspc query -D --names)
+  for n in "${nombres[@]}"; do
+    id=${ids[i]}; i=$((i + 1))
+    printf '%s\n' "${W1[@]}" "${W2[@]}" | grep -qFx -- "$n" && continue
+    for v in $(bspc query -N -d "$id" -n .window); do bspc node "$v" -d "$(bspc query -D --names | grep '^1 ')"; done
+    bspc desktop "$id" -r
+  done
+}
+
+aplicar() {
+  local modo=$1 foco
+  hay_monitor || modo=laptop
+  foco=$(bspc query -D -d focused --names)
+  bspc config remove_disabled_monitors true
+  bspc config remove_unplugged_monitors true
+  bspc config merge_overlapping_monitors true
+  case $modo in
+    monitor)  xrandr --output "$EXT" --primary --auto --scale 1x1 --pos 0x0 --output "$LAP" --off ;;
+    laptop)   xrandr --output "$LAP" --primary --auto --scale 1x1 --pos 0x0 --output "$EXT" --off ;;
+    duplicar) xrandr --output "$EXT" --primary --auto --scale 1x1 --pos 0x0 \
+                     --output "$LAP" --auto --scale-from 1920x1080 --same-as "$EXT" ;;
+    *)        xrandr --output "$EXT" --primary --auto --scale 1x1 --pos 0x0 \
+                     --output "$LAP" --auto --scale 1x1 --right-of "$EXT" ;;
+  esac
+  sleep 1
+  if bspc query -M --names | grep -qx "$EXT" && bspc query -M --names | grep -qx "$LAP"; then
+    colocar "$EXT" "${W1[@]}"; colocar "$LAP" "${W2[@]}"; limpiar
+    bspc monitor "$EXT" -o "${W1[@]}"; bspc monitor "$LAP" -o "${W2[@]}"
+  else
+    local m; m=$(bspc query -M --names | head -1)
+    colocar "$m" "${W1[@]}" "${W2[@]}"; limpiar
+    bspc monitor "$m" -o "${W1[@]}" "${W2[@]}"
+  fi
+  # Con la sesión ya en marcha: barra y fondo a las medidas nuevas
+  if pgrep -u "$USER" -x polybar >/dev/null || pgrep -u "$USER" -f 'bspwm/barra/barra\.py$' >/dev/null; then
+    "$HOME/.config/bspwm/scripts/fondo"
+    "$HOME/.config/polybar/lanzar.sh"
+  fi
+  bspc query -D --names | grep -qFx -- "$foco" && bspc desktop -f "$foco"
+}
+
+case ${1:-} in
+  extender|monitor|laptop|duplicar) echo "$1" > "$GUARDADO"; aplicar "$1" ;;
+  menu) hay_monitor || { notify-send "Pantallas" "No hay ningún monitor conectado"; exit 0; }
+        exec "$HOME/.config/bspwm/scripts/panel" pantallas ;;
+  vigilar)  # al enchufar o desenchufar el monitor, se vuelve a colocar todo solo
+    f=$(ls -d /sys/class/drm/card*-HDMI-A-1 2>/dev/null | head -1)/status; antes=$(cat "$f")
+    while sleep 3; do
+      ahora=$(cat "$f"); [ "$ahora" = "$antes" ] && continue
+      antes=$ahora; sleep 1; "$YO"
+    done ;;
+  *) aplicar "$(cat "$GUARDADO" 2>/dev/null || echo extender)" ;;
+esac

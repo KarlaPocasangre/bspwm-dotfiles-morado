@@ -1,0 +1,133 @@
+#!/usr/bin/python3
+"""Módulo de contraseña para xsecurelock.
+
+Recibe las teclas de xsecurelock, las pasa a su comprobador oficial (authproto_pam)
+y solo publica cuántos puntos dibujar. La contraseña no se guarda ni se registra.
+Termina con 0 únicamente si el comprobador termina con 0.
+"""
+import os, select, subprocess, sys, time
+
+AYUDA = os.environ.get("XSECURELOCK_AUTHPROTO") or "authproto_pam"
+if "/" not in AYUDA:
+    AYUDA = "/usr/libexec/xsecurelock/" + AYUDA
+ESTADO = os.path.join(os.environ["XDG_RUNTIME_DIR"], "bloqueo-estado")
+ESPERA = 30
+PADRE = os.getppid()
+
+
+def mayus():
+    try:
+        import glob
+        return any(open(f).read().strip() == "1" for f in glob.glob("/sys/class/leds/*::capslock/brightness"))
+    except OSError:
+        return False
+
+
+def mostrar(estado, n=0):
+    try:
+        with open(ESTADO + ".tmp", "w") as f:
+            f.write(f"{estado} {n} {int(mayus())}")
+        os.replace(ESTADO + ".tmp", ESTADO)
+    except OSError:
+        pass
+
+
+def apartar_ventana():
+    # La ventana de contraseña taparía el diseño: se deja en un punto.
+    try:
+        from Xlib import display
+        d = display.Display()
+        v = d.create_resource_object("window", int(os.environ["XSCREENSAVER_WINDOW"], 0))
+        v.configure(x=0, y=0, width=1, height=1)
+        d.sync(); d.close()
+    except Exception:
+        pass
+
+
+def leer_paquete(f):
+    tipo = f.read(1)
+    if not tipo:
+        return None
+    f.read(1)
+    largo = b""
+    while (c := f.read(1)) not in (b"\n", b""):
+        largo += c
+    datos = f.read(int(largo))
+    f.read(1)
+    return tipo.decode(), datos
+
+
+def enviar(f, tipo, datos=b""):
+    f.write(tipo.encode() + b" " + str(len(datos)).encode() + b"\n" + datos + b"\n")
+    f.flush()
+
+
+def pedir(oculto=True):
+    """Lee teclas hasta Enter. Devuelve bytes, o None si se cancela."""
+    buf = bytearray()
+    ultimo = time.monotonic()
+    contar = lambda: len(buf.decode("utf-8", "ignore"))
+    antes = None
+    while True:
+        r, _, _ = select.select([0], [], [], 0.5)
+        if os.getppid() != PADRE:      # xsecurelock ya no está: no quedarse suelto
+            return None
+        if not r:
+            if time.monotonic() - ultimo > ESPERA:
+                return None
+            if antes != mayus() and buf:
+                antes = mayus(); mostrar("escribe", contar())
+            continue
+        datos = os.read(0, 64)
+        if not datos:
+            return None
+        ultimo = time.monotonic()
+        for b in datos:
+            if b in (8, 127):
+                while buf and (buf[-1] & 0xC0) == 0x80:
+                    buf.pop()
+                if buf:
+                    buf.pop()
+            elif b in (1, 21):
+                buf.clear()
+            elif b in (10, 13):
+                return bytes(buf)
+            elif b == 27:
+                return None
+            elif b >= 32 and len(buf) < 512:
+                buf.append(b)
+        mostrar("escribe", contar())
+
+
+apartar_ventana()
+p = subprocess.Popen([AYUDA], stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
+entrada = p.stdout
+fallo = False
+mostrar("vacio")
+try:
+    while (m := leer_paquete(entrada)) is not None:
+        tipo, _ = m
+        if tipo in "PU":
+            r = pedir()
+            if r is None:
+                enviar(p.stdin, "x")
+                mostrar("vacio")
+                continue
+            mostrar("entrando", len(r.decode("utf-8", "ignore")))
+            enviar(p.stdin, "p" if tipo == "P" else "u", r)
+            del r
+        elif tipo == "e":
+            fallo = True
+            mostrar("error")
+finally:
+    try:
+        p.stdin.close()
+    except OSError:
+        pass
+rc = p.wait()
+if rc != 0:
+    mostrar("error" if fallo else "vacio")
+    if fallo:
+        time.sleep(1.5)
+        mostrar("vacio")
+sys.exit(0 if rc == 0 else 1)

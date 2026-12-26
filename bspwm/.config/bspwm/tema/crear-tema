@@ -1,0 +1,65 @@
+#!/usr/bin/python3
+"""Crea ~/.themes/Morado a partir de Mint-Y-Dark-Purple con los colores del diseño."""
+import os, re, shutil
+ORIGEN, DEST = "/usr/share/themes/Mint-Y-Dark-Purple", os.path.expanduser("~/.themes/Morado")
+# gris de Mint -> tono del diseño (entre puntos se interpola)
+ESCALA = [(0, "08080f"), (0x18, "100f1a"), (0x20, "12111c"), (0x26, "141320"), (0x2e, "181626"), (0x33, "201d31"), (0x3f, "2c2943"),
+          (0x4c, "3b3857"), (0x67, "565f89"), (0x94, "a3abd3"), (0xa8, "c3c9ea"), (0xdb, "d5dcfa"), (0xf0, "e6eafd"), (255, "ffffff")]
+ESCALA = [(v, tuple(int(c[i:i + 2], 16) for i in (0, 2, 4))) for v, c in ESCALA]
+FIJOS = {"8c5dd9": "c8adff", "804cd5": "bb9af7", "6f34cf": "b18cf5", "c6aeec": "dcc9ff", "b597e7": "dcc9ff", "5828a8": "9d7cd8",
+         "fc4138": "f7768e", "f04a50": "f7768e", "ec1b22": "e0607a", "f4797e": "ff9db0", "f27835": "ff9e64", "6db442": "9ece6a",
+         "73d216": "9ece6a", "88c663": "b9f27c", "568f34": "7fae52", "5294e2": "9dbcff"}
+FONDOS = "c8adff|dcc9ff|bb9af7|b18cf5|f7768e|ff9db0|e0607a|ff9e64|9ece6a|b9f27c|7fae52"
+
+
+def color(r, g, b):
+    h = f"{r:02x}{g:02x}{b:02x}"
+    if h in FIJOS:
+        return tuple(int(FIJOS[h][i:i + 2], 16) for i in (0, 2, 4))
+    if max(r, g, b) - min(r, g, b) > 16:
+        return r, g, b
+    v = (r + g + b) / 3
+    for (a, ca), (z, cz) in zip(ESCALA, ESCALA[1:]):
+        if a <= v <= z:
+            t = (v - a) / (z - a)
+            return tuple(round(x + (y - x) * t) for x, y in zip(ca, cz))
+
+
+def hexa(m):
+    h = m[1] if len(m[1]) == 6 else "".join(c * 2 for c in m[1])
+    return "#%02x%02x%02x" % color(*(int(h[i:i + 2], 16) for i in (0, 2, 4)))
+
+
+def rgba(m):
+    c = tuple(map(int, m.groups()))
+    return "rgba(%d, %d, %d" % ((213, 220, 250) if c == (255, 255, 255) else (8, 8, 18) if c == (0, 0, 0) else color(*c))
+
+
+def tinte(m):
+    """Texto oscuro sobre morado claro (y sobre rojo, verde o naranja)."""
+    sel, cuerpo = m[1], m[2]
+    if re.search(r"background(-color|-image)?:[^;]*#(%s)" % FONDOS, cuerpo) or ":selected" in sel or "selection" in sel:
+        cuerpo = re.sub(r"(?<![-\w])color: #ffffff", "color: #16161e", cuerpo)
+    return sel + "{" + cuerpo + "}"
+
+
+shutil.rmtree(DEST, ignore_errors=True)
+os.makedirs(DEST)
+for d in ("gtk-2.0", "gtk-3.0", "gtk-4.0"):
+    shutil.copytree(f"{ORIGEN}/{d}", f"{DEST}/{d}")
+    for f in os.listdir(f"{DEST}/{d}"):
+        if f.endswith((".css", ".rc")) or f == "gtkrc":
+            p = f"{DEST}/{d}/{f}"
+            t = open(p).read()
+            t = re.sub(r"#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b(?=[^{}\n]*[;,)\"\\n])", hexa, t)
+            t = re.sub(r"rgba\((\d+), ?(\d+), ?(\d+)", rgba, t)
+            if f.endswith(".css"):
+                t = re.sub(r"([^{}]+)\{([^{}]*)\}", tinte, t)
+                t = re.sub(r"(@define-color (?:theme_)?(?:unfocused_)?selected_fg_color) [^;]+", r"\1 #16161e", t)
+                extra = os.path.dirname(os.path.realpath(__file__)) + "/extra.css"
+                if d == "gtk-3.0" and os.path.exists(extra):
+                    t += "\n" + open(extra).read()
+            else:
+                t = re.sub(r"(selected_fg_color:)#[0-9a-f]{6}", r"\1#16161e", t)
+            open(p, "w").write(t)
+open(DEST + "/index.theme", "w").write("[Desktop Entry]\nType=X-GNOME-Metatheme\nName=Morado\n\n[X-GNOME-Metatheme]\nGtkTheme=Morado\nIconTheme=Kokoro-Dark\n")

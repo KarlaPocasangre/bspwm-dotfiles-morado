@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# barra nueva|antigua            cambia de barra
+# barra lateral [ocultar|mostrar]  la de la izquierda; sin nada más, alterna
+# barra                          vuelve a cargar la que esté puesta
+D="$HOME/.config/bspwm/barra"; F="$D/usar-anterior"; L="$D/lateral-oculta"
+case ${1:-} in
+  nueva) rm -f "$F" ;;
+  antigua) touch "$F" ;;
+  lateral)
+    case ${2:-} in
+      ocultar) touch "$L" ;;
+      mostrar) rm -f "$L" ;;
+      *) if [ -e "$L" ]; then rm -f "$L"; else touch "$L"; fi ;;
+    esac
+    pkill -USR1 -u "$USER" -f 'barra/barra\.py$'
+    exit ;;
+esac
+exec "$HOME/.config/polybar/lanzar.sh"

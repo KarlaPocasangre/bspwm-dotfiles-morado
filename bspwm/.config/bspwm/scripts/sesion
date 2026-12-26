@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Menú de sesión: lo dibuja el panel (../panel/Sesion.qml). Si el panel no está en marcha, sale el de rofi.
+[ "$1" != clasico ] && pgrep -u "$USER" -f 'panel/panel\.py$' >/dev/null && exec "$HOME/.config/bspwm/scripts/panel" sesion
+op=$(printf '%s\n' Bloquear Suspender 'Cerrar sesión' Reiniciar Apagar | rofi -dmenu -i -p Sesión -no-custom -theme-str 'entry{placeholder:"";} listview{lines:5;} window{width:420px;}')
+case $op in
+  Bloquear) "$HOME/.config/bspwm/scripts/bloquear" ;;
+  Suspender) systemctl suspend ;;
+  'Cerrar sesión') bspc quit ;;
+  Reiniciar) systemctl reboot ;;
+  Apagar) systemctl poweroff ;;
+esac

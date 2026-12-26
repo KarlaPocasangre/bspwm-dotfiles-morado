@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Bloqueo Morado: xsecurelock pone la seguridad y ../bloqueo el dibujo.
+# Si no puede arrancar, se bloquea con i3lock (el círculo).
+D="$HOME/.config/bspwm/bloqueo"
+pgrep -u "$USER" -x 'xsecurelock|i3lock' >/dev/null && exit 0
+rm -f "$XDG_RUNTIME_DIR/bloqueo-estado"
+export XSECURELOCK_AUTH="$D/auth_morado" XSECURELOCK_GLOBAL_SAVER="$D/pantalla"
+export XMODIFIERS=@im=none                         # teclas directas, sin pasar por ibus
+export XSECURELOCK_DISCARD_FIRST_KEYPRESS=0      # la primera tecla ya cuenta
+export XSECURELOCK_SAVER_DELAY_MS=600            # evita el destello negro
+export XSECURELOCK_BLANK_TIMEOUT=300 XSECURELOCK_BLANK_DPMS_STATE=off XSECURELOCK_SAVER_STOP_ON_BLANK=1
+if command -v xsecurelock >/dev/null && [ -x "$XSECURELOCK_AUTH" ]; then
+  xsecurelock &
+  hijo=$!
+  # Si se reinicia el vigilante, pide cerrar el bloqueo: no se le hace caso.
+  # Solo la contraseña lo quita.
+  trap : TERM INT HUP
+  # Al suspender: la laptop se duerme cuando xsecurelock avisa de que ya bloqueó
+  # (cierra este descriptor). Aquí se suelta la copia para no retrasarla.
+  [ -n "$XSS_SLEEP_LOCK_FD" ] && exec {XSS_SLEEP_LOCK_FD}<&-
+  while :; do
+    wait "$hijo"; rc=$?
+    kill -0 "$hijo" 2>/dev/null || break      # una señal interrumpe la espera: seguir
+  done
+  [ $rc -gt 128 ] && { wait "$hijo" 2>/dev/null; r2=$?; [ $r2 -ne 127 ] && rc=$r2; }
+  [ $rc -eq 0 ] && exit 0
+fi
+exec i3lock --nofork -c 16161e -i "$HOME/.config/bspwm/bloqueo.png"

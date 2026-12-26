@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# ocultar            esconde la ventana activa sin cerrarla
+# ocultar recuperar  devuelve la última que se escondió
+L="${XDG_RUNTIME_DIR:-/tmp}/ventanas-ocultas"
+if [ "${1:-}" = recuperar ]; then
+  ocultas=$(bspc query -N -n .hidden.window) || exit 0
+  id=$(tac "$L" 2>/dev/null | grep -m1 -Fx -- "$ocultas")
+  bspc node "${id:-$(tail -1 <<<"$ocultas")}" -g hidden=off -f
+else
+  id=$(bspc query -N -n focused.window) || exit 0
+  echo "$id" >> "$L"
+  bspc node "$id" -g hidden=on
+fi

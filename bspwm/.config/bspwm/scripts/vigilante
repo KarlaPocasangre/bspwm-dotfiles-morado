@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Vigilante del bloqueo: xss-lock como servicio, que revive solo si se cae.
+# KillMode=process: si se cae estando bloqueada, la pantalla sigue bloqueada.
+U=bloqueo-pantalla
+# Ya está en marcha en esta sesión: no tocarlo (bspwmrc se recarga al cambiar de pantallas).
+systemctl --user is-active -q $U && systemctl --user show $U -p Environment | grep -q "XDG_SESSION_ID=${XDG_SESSION_ID:-}\b" && exit 0
+systemctl --user stop $U 2>/dev/null; systemctl --user reset-failed $U 2>/dev/null
+pkill -u "$USER" -x xss-lock
+exec systemd-run --user --quiet --collect --unit=$U \
+  -p Restart=always -p RestartSec=1 -p KillMode=process \
+  -E DISPLAY -E XAUTHORITY -E XDG_SESSION_ID="${XDG_SESSION_ID:-}" -E PATH \
+  xss-lock ${XDG_SESSION_ID:+-s "$XDG_SESSION_ID"} --transfer-sleep-lock -- "$HOME/.config/bspwm/scripts/bloquear"

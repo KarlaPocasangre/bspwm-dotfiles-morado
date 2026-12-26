@@ -1,0 +1,101 @@
+#!/usr/bin/python3
+"""Fondo animado con mpv. Debajo queda siempre la imagen fija de feh.
+
+Se quita con batería y se pausa con una ventana a pantalla completa o al bloquear.
+"""
+import json, os, signal, socket, subprocess, sys, time
+from Xlib import X, Xatom, display
+from Xlib.ext import randr, shape
+
+VIDEO = os.path.expanduser("~/Vídeos/Fondos/denia-hd.mp4")
+FIJO = os.path.expanduser("~/.config/bspwm/panel/fondo-fijo")   # lo pone el botón de ajustes rápidos
+RUN = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
+d = display.Display()
+raiz = d.screen().root
+
+
+def pantallas():
+    r = randr.get_monitors(raiz).monitors
+    vistos = {}
+    for m in r:
+        vistos.setdefault((m.x, m.y, m.width_in_pixels, m.height_in_pixels), d.get_atom_name(m.name))
+    return {nombre: medidas for medidas, nombre in vistos.items()}
+
+
+def con_corriente():
+    try:
+        return open(os.environ.get("FONDO_CORRIENTE", "/sys/class/power_supply/ADP1/online")).read().strip() == "1"
+    except OSError:
+        return True
+
+
+def salida(*c):
+    return subprocess.run(c, capture_output=True, text=True).stdout.strip()
+
+
+class Fondo:
+    def __init__(self, nombre, x, y, an, al):
+        self.nombre, self.pausa = nombre, False
+        self.sock = f"{RUN}/fondo-{nombre}.sock"
+        self.v = raiz.create_window(x, y, an, al, 0, d.screen().root_depth, X.InputOutput,
+                                    X.CopyFromParent, background_pixel=0x1a1b26, override_redirect=True)
+        self.v.change_property(d.intern_atom("_NET_WM_WINDOW_TYPE"), Xatom.ATOM, 32,
+                               [d.intern_atom("_NET_WM_WINDOW_TYPE_DESKTOP")])
+        self.v.set_wm_class("fondo-animado", "fondo-animado")
+        self.v.shape_rectangles(shape.SO.Set, shape.SK.Input, 0, 0, 0, [])
+        self.v.configure(stack_mode=X.Below)
+        self.v.map()
+        d.sync()
+        # Los 2 primeros cuadros del video son negros: se repite de 0.1 s al final.
+        self.mpv = subprocess.Popen([
+            "mpv", "--no-config", f"--wid={self.v.id}", "--start=0.1", "--ab-loop-a=0.1", "--ab-loop-b=13.35", "--hr-seek=yes",
+            "--loop-file=inf", "--no-audio", "--hwdec=vaapi",
+            "--profile=fast", "--panscan=1", "--no-osc", "--no-input-default-bindings", "--input-vo-keyboard=no",
+            "--no-input-cursor", "--stop-screensaver=no", "--really-quiet", f"--input-ipc-server={self.sock}", VIDEO])
+
+    def pausar(self, si):
+        if si == self.pausa:
+            return
+        try:
+            with socket.socket(socket.AF_UNIX) as s:
+                s.settimeout(1)
+                s.connect(self.sock)
+                s.sendall(json.dumps({"command": ["set_property", "pause", si]}).encode() + b"\n")
+            self.pausa = si
+        except OSError:
+            pass
+
+    def cerrar(self):
+        self.mpv.terminate()
+        self.mpv.wait()
+        self.v.destroy()
+        d.sync()
+
+
+fondos, geo = [], None
+
+
+def limpiar(*_):
+    while fondos:
+        fondos.pop().cerrar()
+
+
+def fin(*_):
+    limpiar()
+    sys.exit(0)
+
+
+signal.signal(signal.SIGTERM, fin)
+signal.signal(signal.SIGINT, fin)
+while True:
+    g = pantallas() if con_corriente() and not os.path.exists(FIJO) and os.path.exists(VIDEO) else {}
+    if g != geo or any(f.mpv.poll() is not None for f in fondos):
+        limpiar()
+        fondos = [Fondo(n, *r) for n, r in g.items()]
+        geo = g
+    if fondos:
+        bloqueo = bool(salida("pgrep", "-x", "xsecurelock|i3lock"))
+        for f in fondos:
+            f.pausar(bloqueo or bool(salida("bspc", "query", "-N", "-m", f.nombre, "-d", ".active",
+                                            "-n", ".fullscreen.window")))
+    time.sleep(2)

@@ -1,0 +1,85 @@
+#!/usr/bin/python3
+"""Dibuja el bloqueo dentro de la ventana que da xsecurelock (XSCREENSAVER_WINDOW)."""
+import ctypes, os, pwd, signal, sys
+os.environ.setdefault("QT_QPA_PLATFORM", "xcb")
+os.environ["QT_AUTO_SCREEN_SCALE_FACTOR"] = "0"
+from PyQt5.QtCore import QObject, QTimer, QUrl, pyqtProperty, pyqtSignal, Qt
+from PyQt5.QtGui import QGuiApplication, QWindow
+from PyQt5.QtQuick import QQuickView
+
+AQUI = os.path.dirname(os.path.realpath(__file__))
+ESTADO = os.path.join(os.environ["XDG_RUNTIME_DIR"], "bloqueo-estado")
+
+
+def leer(ruta, defecto=""):
+    try:
+        with open(ruta) as f:
+            return f.read().strip()
+    except OSError:
+        return defecto
+
+
+class Puente(QObject):
+    cambio = pyqtSignal()
+
+    def __init__(self, principal):
+        super().__init__()
+        self._p, self._v = principal, leer("/sys/class/power_supply/ADP1/online", "1") == "1"
+        self._estado, self._puntos, self._mayus = "vacio", 0, False
+        u = pwd.getpwuid(os.getuid())
+        n = u.pw_gecos.split(",")[0] or u.pw_name
+        self._nombre = n[:1].upper() + n[1:]
+        self.t = QTimer(self); self.t.timeout.connect(self.mirar); self.t.start(60)
+
+    def mirar(self):
+        p = (leer(ESTADO, "vacio 0 0") or "vacio 0 0").split()
+        try:
+            n = (p[0], int(p[1]), p[2] == "1")
+        except (IndexError, ValueError):
+            return
+        if n != (self._estado, self._puntos, self._mayus):
+            self._estado, self._puntos, self._mayus = n
+            self.cambio.emit()
+
+    estado = pyqtProperty(str, lambda s: s._estado, notify=cambio)
+    puntos = pyqtProperty(int, lambda s: s._puntos, notify=cambio)
+    mayus = pyqtProperty(bool, lambda s: s._mayus, notify=cambio)
+    principal = pyqtProperty(bool, lambda s: s._p, constant=True)
+    conVideo = pyqtProperty(bool, lambda s: s._v, constant=True)
+    nombre = pyqtProperty(str, lambda s: s._nombre, constant=True)
+
+
+signal.signal(signal.SIGTERM, lambda *_: os._exit(0))
+app = QGuiApplication(sys.argv)
+padre = QWindow.fromWinId(int(os.environ["XSCREENSAVER_WINDOW"], 0))
+vistas = []
+princ = app.primaryScreen()
+vistos = set()
+for s in app.screens():
+    g = s.geometry()
+    if (g.x(), g.y()) in vistos:
+        continue
+    vistos.add((g.x(), g.y()))
+    p = Puente(s == princ)
+    v = QQuickView()
+    v.setParent(padre)
+    v.setFlags(Qt.FramelessWindowHint | Qt.WindowTransparentForInput | Qt.BypassWindowManagerHint)
+    v.setResizeMode(QQuickView.SizeRootObjectToView)
+    v.rootContext().setContextProperty("puente", p)
+    v.setGeometry(g)
+    v.setSource(QUrl.fromLocalFile(os.path.join(AQUI, "Main.qml")))
+    v.rootObject().setProperty("e", min(g.width() / 1920, g.height() / 1080))
+    v.setCursor(Qt.BlankCursor)
+    v.show()
+    vistas.append((v, p))
+
+
+# Si cambian las pantallas (al despertar vuelve el HDMI), salir: xsecurelock sigue
+# bloqueado y vuelve a lanzar este dibujo con las medidas nuevas.
+cambio = QTimer(); cambio.setSingleShot(True); cambio.setInterval(700)
+cambio.timeout.connect(lambda: os._exit(0))
+avisar = lambda *_: cambio.start()
+app.screenAdded.connect(avisar); app.screenRemoved.connect(avisar); app.primaryScreenChanged.connect(avisar)
+for s in app.screens():
+    s.geometryChanged.connect(avisar)
+app.exec_()

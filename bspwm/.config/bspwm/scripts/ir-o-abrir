@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# ir-o-abrir CLASE APP   (APP = nombre del .desktop sin la extensión)
+# Si ya está abierta va a su ventana (aunque esté oculta); si no, la abre.
+for w in $(bspc query -N -n .window); do
+  if xprop -id "$w" WM_CLASS 2>/dev/null | grep -qiF "\"$1\""; then
+    bspc node "$w" -g hidden=off; exec bspc node "$w" -f
+  fi
+done
+for d in ~/.local/share ~/.local/share/flatpak/exports/share /var/lib/flatpak/exports/share /usr/share /var/lib/snapd/desktop; do
+  f="$d/applications/$2.desktop"
+  [ -e "$f" ] && exec "$(dirname "$0")/abrir-app" "$f"
+done
+notify-send "No encuentro $2" "Puede que ya no esté instalada."

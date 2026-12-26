@@ -1,0 +1,213 @@
+#!/usr/bin/python3
+"""Menú de aplicaciones por grupos, con lo más usado primero.
+
+  menu-apps            abre el menú (lo dibuja el panel: ../panel/Menu.qml)
+  menu-apps clasico    el menú anterior, con rofi
+  menu-apps GRUPO      lo llama rofi: lista el grupo, o abre la app elegida
+
+El panel también lo carga como módulo para saber qué apps hay (función datos).
+
+Las veces que se abre cada app desde aquí se guardan en ~/.local/share/menu-apps/uso.json
+"""
+import json, os, re, shlex, socket, subprocess, sys, time
+
+YO = os.path.realpath(__file__)
+USO = os.path.expanduser("~/.local/share/menu-apps/uso.json")
+LISTAS = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "menu-apps")
+GRUPOS = ["Todo", "Internet", "Código", "Oficina", "Multimedia", "Juegos", "Sistema"]
+ANCHO = 392          # hueco para el texto de una fila, en píxeles
+TERMINAL = "gnome-terminal --hide-menubar --window-with-profile=Morado"
+
+# Orden de partida mientras no haya historial.
+PARTIDA = """brave-origin com.microsoft.VSCode org.gnome.Terminal com.anthropic.Claude spotify nemo
+io.dbeaver.DBeaverCommunity com.discordapp.Discord com.getpostman.Postman org.x.editor com.mojang.Minecraft
+com.nvidia.geforcenow com.bitwarden.desktop libreoffice-writer com.obsproject.Studio com.google.AndroidStudio
+ai.opencode.desktop xreader libreoffice-calc com.github.maoschanz.drawing org.gnome.Calculator mintupdate timeshift-gtk""".split()
+
+# id: (grupo, descripción, nombre). None = lo que diga la app.
+FICHAS = {
+    "brave-origin": ("Internet", "Navegador web", None),
+    "com.microsoft.VSCode": ("Código", "Editor de código", None),
+    "org.gnome.Terminal": ("Código", "Línea de comandos", "Terminal"),
+    "com.anthropic.Claude": ("Código", "Asistente", None),
+    "spotify": ("Multimedia", "Música", None),
+    "nemo": ("Sistema", "Carpetas y discos", "Archivos"),
+    "io.dbeaver.DBeaverCommunity": ("Código", "Bases de datos", None),
+    "com.discordapp.Discord": ("Internet", "Chat y voz", None),
+    "com.getpostman.Postman": ("Código", "Probar API", None),
+    "org.x.editor": ("Oficina", "Notas", None),
+    "com.mojang.Minecraft": ("Juegos", "Juego", None),
+    "io.mrarm.mcpelauncher": ("Juegos", "Juego", "Minecraft Bedrock"),
+    "com.nvidia.geforcenow": ("Juegos", "Juegos en la nube", None),
+    "com.bitwarden.desktop": ("Internet", "Contraseñas", None),
+    "libreoffice-writer": ("Oficina", "Documentos", None),
+    "libreoffice-calc": ("Oficina", "Hojas de cálculo", None),
+    "libreoffice-impress": ("Oficina", "Presentaciones", None),
+    "libreoffice-draw": ("Oficina", "Diagramas", None),
+    "libreoffice-startcenter": ("Oficina", "Todo LibreOffice", None),
+    "com.obsproject.Studio": ("Multimedia", "Grabar pantalla", None),
+    "com.google.AndroidStudio": ("Código", "Apps móviles", None),
+    "ai.opencode.desktop": ("Código", "Asistente", None),
+    "xreader": ("Oficina", "Abrir PDF", None),
+    "xviewer": ("Multimedia", "Ver fotos", None),
+    "com.github.maoschanz.drawing": ("Multimedia", "Dibujar y recortar", None),
+    "org.gnome.Calculator": ("Oficina", "Cuentas rápidas", "Calculadora"),
+    "mintupdate": ("Sistema", "Poner al día", None),
+    "timeshift-gtk": ("Sistema", "Copias del sistema", None),
+    "virt-manager": ("Sistema", "Virtualización", "Máquinas virtuales"),
+    "org.gnome.DiskUtility": ("Sistema", "Discos y formatos", "Discos"),
+    "org.gnome.SystemMonitor": ("Sistema", "Memoria y procesos", "Monitor del sistema"),
+    "org.gnome.baobab": ("Sistema", "Qué ocupa el disco", "Uso del disco"),
+    "org.gnome.FileRoller": ("Sistema", "Abrir ZIP", "Archivador"),
+    "org.gnome.Screenshot": ("Multimedia", "Foto de la pantalla", "Captura"),
+    "org.gnome.font-viewer": ("Sistema", "Ver tipografías", "Fuentes"),
+    "org.gnome.seahorse.Application": ("Sistema", "Llavero", "Contraseñas y claves"),
+    "simple-scan": ("Oficina", "Escanear", "Escáner"),
+    "system-config-printer": ("Sistema", "Configurar", "Impresoras"),
+    "cinnamon-settings": ("Sistema", "Ajustes de Mint", None), "mintsysadm": ("Sistema", "Pide contraseña", None),
+    "gufw": ("Sistema", "Cortafuegos", "Firewall"),
+    "nm-connection-editor": ("Sistema", "Wi-Fi y cable", "Redes avanzadas"),
+    "org.freedesktop.IBus.Setup": ("Sistema", "Teclado", "Preferencias de IBus"),
+    "mpv": ("Multimedia", "Vídeo", "mpv"),
+    "io.github.celluloid_player.Celluloid": ("Multimedia", "Vídeo", None),
+    "webapp-OnlineChat4519": ("Internet", "Chat", None),
+    "sticky": ("Oficina", "Notas adhesivas", None),
+    "thingy": ("Oficina", "Documentos recientes", None),
+    "gvim": ("Código", "Editor", None), "vim": ("Código", "Editor", None), "nvim": ("Código", "Editor", "Neovim"),
+}
+FUERA = {"rofi", "rofi-theme-selector", "picom", "org.kde.kdeconnect.nonplasma"}
+SIEMPRE = {"org.gnome.Terminal", "cinnamon-settings"}     # se ocultan fuera de GNOME o Cinnamon, pero aquí sí van
+
+
+def leer_uso():
+    try:
+        with open(USO) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def apuntar(ident):
+    uso = leer_uso()
+    veces = uso.get(ident, [0, 0])[0]
+    uso[ident] = [veces + 1, int(time.time())]
+    os.makedirs(os.path.dirname(USO), exist_ok=True)
+    with open(USO + ".tmp", "w") as f:
+        json.dump(uso, f, indent=1)
+    os.replace(USO + ".tmp", USO)
+
+
+def grupo_de(cats):
+    c = set((cats or "").split(";"))
+    for g, claves in (("Juegos", {"Game"}), ("Código", {"Development", "IDE"}), ("Oficina", {"Office", "TextEditor", "Calculator"}),
+                      ("Multimedia", {"AudioVideo", "Audio", "Video", "Graphics"}), ("Sistema", {"Settings", "System"}),
+                      ("Internet", {"Network", "WebBrowser"})):
+        if c & claves:
+            return g
+    return "Sistema"
+
+
+def leer_apps():
+    import gi
+    gi.require_version("Gio", "2.0")
+    from gi.repository import Gio
+    uso, apps = leer_uso(), []
+    for a in Gio.AppInfo.get_all():
+        if not isinstance(a, Gio.DesktopAppInfo) or not a.get_filename():
+            continue
+        ident = re.sub(r"\.desktop$", "", a.get_id())
+        ficha = FICHAS.get(ident) or FICHAS.get(re.sub(r"\.desktop$", "", ident)) or (None, None, None)
+        if ident in FUERA or a.get_is_hidden() or not (a.should_show() or ident in SIEMPRE):
+            continue
+        nombre = ficha[2] or a.get_name()
+        desc = ficha[1] if ficha[1] is not None else (a.get_generic_name() or "")
+        icono = a.get_icon()
+        icono = icono.to_string() if icono else "application-x-executable"
+        n, f = uso.get(ident, [0, 0])
+        base = re.sub(r"\.desktop$", "", ident)
+        orden = PARTIDA.index(base) if base in PARTIDA else 999
+        apps.append(((-n, -f, orden, nombre.lower()), ident, nombre, desc, icono,
+                     ficha[0] or grupo_de(a.get_categories()), a.get_filename(), a.get_keywords() or [],
+                     {x.lower() for x in (base, base.split(".")[-1], a.get_startup_wm_class(), os.path.basename(a.get_executable() or "")) if x}))
+    apps.sort(key=lambda x: x[0])
+    return apps
+
+
+def datos():
+    """Para el panel: lista de apps ya ordenada, con lo más usado delante."""
+    apps = leer_apps()
+    nombres = {x[2].lower() for x in apps}
+    return [dict(id=i, nombre=n, desc=d, icono=ic, cat=g, ruta=ruta, clases=cl, usada=k < 6,
+                 claves=" ".join([g, i.replace(".", " "), *sorted(cl)] + [c for c in cs if c.lower() not in nombres]))
+            for k, (_, i, n, d, ic, g, ruta, cs, cl) in enumerate(apps)]
+
+
+def preparar():
+    import gi
+    gi.require_version("Pango", "1.0"); gi.require_version("PangoCairo", "1.0")
+    from gi.repository import GLib, Pango, PangoCairo
+    import cairo
+    lay = PangoCairo.create_layout(cairo.Context(cairo.ImageSurface(cairo.FORMAT_A8, 1, 1)))
+    lay.set_font_description(Pango.FontDescription("JetBrainsMono Nerd Font 12"))
+
+    def ancho(marcado):
+        lay.set_markup(marcado, -1)
+        return lay.get_size()[0]
+
+    esc = GLib.markup_escape_text
+    apps = leer_apps()
+    filas = {g: [] for g in GRUPOS}
+    nombres = {x[2].lower() for x in apps}      # buscar "mpv" no debe traer antes otra app que lo cite
+    tope = ANCHO * Pango.SCALE
+    for _, ident, nombre, desc, icono, grupo, ruta, claves, _c in apps:
+        izq = f"<b>{esc(nombre)}</b>"
+        while True:
+            der = f'<span size="10pt" alpha="82%">{esc(desc)}</span>' if desc else ""
+            hueco = tope - ancho(izq + " " + der)
+            if hueco >= 0 or not desc:
+                break
+            desc = desc[:-2].rstrip() + "…" if len(desc) > 3 else ""
+        texto = izq + (f'<span letter_spacing="{int(hueco)}"> </span>{der}' if der else "")
+        meta = re.sub(r"[\x00-\x1f]", " ", " ".join([grupo] + [c for c in claves if c.lower() not in nombres]))
+        fila = f"{texto}\0icon\x1f{icono}\x1finfo\x1f{ident}\t{ruta}\x1fmeta\x1f{meta}\n"
+        filas["Todo"].append(fila)
+        filas[grupo].append(fila)
+    os.makedirs(LISTAS, exist_ok=True)
+    for g, f in filas.items():
+        with open(os.path.join(LISTAS, g), "w") as s:
+            s.write("\0markup-rows\x1ftrue\n\0no-custom\x1ftrue\n" + "".join(f))
+
+
+def abrir(info):
+    ident, ruta = info.split("\t", 1)
+    apuntar(ident)
+    orden = shlex.split(TERMINAL) if ident == "org.gnome.Terminal" else [os.path.join(os.path.dirname(YO), "abrir-app"), ruta]
+    subprocess.Popen(orden, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     start_new_session=True, cwd=os.path.expanduser("~"),
+                     env={k: v for k, v in os.environ.items() if not k.startswith("ROFI_")})
+
+
+def clasico():
+    if subprocess.run(["pkill", "-x", "rofi"]).returncode == 0:
+        return                        # segunda pulsación: cierra
+    preparar()
+    modos = ",".join(f"{g}:{YO} {g}" for g in GRUPOS)
+    os.execvp("rofi", ["rofi", "-config", os.path.expanduser("~/.config/rofi/menu-apps.rasi"), "-modi", modos, "-show", "Todo"])
+
+
+if __name__ == "__main__":
+    a = sys.argv[1] if len(sys.argv) > 1 else ""
+    if a == "clasico":
+        clasico()
+    elif a:
+        if os.environ.get("ROFI_INFO") and os.environ.get("ROFI_RETV") == "1":
+            abrir(os.environ["ROFI_INFO"])
+        else:
+            with open(os.path.join(LISTAS, a)) as f:
+                sys.stdout.write(f.read())
+    else:
+        try:
+            with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as s:
+                s.connect(os.environ.get("XDG_RUNTIME_DIR", "/tmp") + "/panel.sock"); s.send(b"menu")
+        except OSError:               # el panel no está: el de siempre, para no quedarse sin menú
+            clasico()
