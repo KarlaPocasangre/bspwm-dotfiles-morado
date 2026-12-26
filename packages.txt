@@ -1,0 +1,69 @@
+# apt dependencies, one per line. Read by install.sh / Dependencias de apt.
+
+# Deployment
+stow
+git
+curl
+xz-utils
+dconf-cli
+libglib2.0-bin
+
+# Window manager and shortcuts
+bspwm
+sxhkd
+x11-xserver-utils
+x11-utils
+x11-xkb-utils
+xinput
+
+# Compositor, wallpaper, theme
+picom
+feh
+mpv
+xsettingsd
+mint-themes
+python3-pil
+
+# Bars and panels (PyQt5 + QML)
+polybar
+python3-pyqt5
+python3-pyqt5.qtquick
+python3-xlib
+python3-psutil
+python3-dbus
+python3-gi
+gir1.2-gtk-3.0
+qml-module-qtquick2
+qml-module-qtquick-window2
+qml-module-qtgraphicaleffects
+qml-module-qtmultimedia
+
+# Launcher, notifications, lock screen, session
+rofi
+dunst
+libnotify-bin
+xss-lock
+xsecurelock
+i3lock
+policykit-1-gnome
+gnome-keyring
+
+# Hardware and media keys, screenshots
+maim
+xclip
+playerctl
+brightnessctl
+pipewire-bin
+wireplumber
+network-manager-gnome
+blueman
+
+# Applications
+gnome-terminal
+nemo
+xed
+
+# Audio-reactive helpers, compiled by install.sh
+gcc
+libc6-dev
+libx11-dev
