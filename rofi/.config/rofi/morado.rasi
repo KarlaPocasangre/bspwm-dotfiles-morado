@@ -1,0 +1,12 @@
+* { background-color: transparent; text-color: #d5dcfa; font: "JetBrainsMono Nerd Font 12"; }
+window { width: 680px; background-color: #18162694; border: 1px; border-color: #c8adff; border-radius: 16px; }
+mainbox { padding: 18px; spacing: 14px; }
+inputbar { background-color: #10101a80; border-radius: 9px; padding: 14px 16px; spacing: 14px; children: [ prompt, entry ]; }
+prompt { text-color: #c8adff; font: "JetBrainsMono Nerd Font Bold 12"; }
+entry { placeholder: "Escribe el nombre de una app"; placeholder-color: #cdd4f2; }
+listview { lines: 6; columns: 1; spacing: 4px; scrollbar: false; fixed-height: false; }
+element { padding: 11px 16px; spacing: 16px; border-radius: 9px; }
+element selected { background-color: #c8adff; }
+element-icon { size: 30px; }
+element-text { vertical-align: 0.5; text-color: inherit; }
+element selected.normal, element selected.active, element selected.urgent { text-color: #16161e; }

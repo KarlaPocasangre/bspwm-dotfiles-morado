@@ -1,0 +1,101 @@
+/* Menú de aplicaciones por grupos (scripts/menu-apps) */
+configuration {
+  show-icons: true;
+  icon-theme: "Dracula";
+  sidebar-mode: true;
+  hover-select: true;
+  me-select-entry: "";
+  me-accept-entry: "MousePrimary";
+  kb-element-next: "";
+  kb-element-prev: "";
+  kb-mode-next: "Tab,Control+Tab";
+  kb-mode-previous: "ISO_Left_Tab,Control+ISO_Left_Tab";
+  kb-move-char-back: "Control+b";
+  kb-move-char-forward: "Control+f";
+  kb-row-left: "Left";
+  kb-row-right: "Right";
+}
+@theme "morado"
+window {
+  width: 1000px;
+}
+mainbox {
+  children: [ inputbar, mode-switcher, listview, pie ];
+}
+inputbar {
+  children: [ textbox-abrir, entry ];
+}
+textbox-abrir {
+  expand: false;
+  content: "Abrir";
+  text-color: #c8adff;
+  font: "JetBrainsMono Nerd Font Bold 12";
+}
+mode-switcher {
+  spacing: 6px;
+}
+button {
+  padding: 11px 8px;
+  border-radius: 9px;
+  background-color: #10101a80;
+  text-color: #d5dcfa;
+  font: "JetBrainsMono Nerd Font Bold 11";
+  cursor: pointer;
+}
+button selected {
+  background-color: #9dbcff;
+  text-color: #16161e;
+}
+listview {
+  columns: 2;
+  lines: 6;
+  flow: horizontal;
+  fixed-height: true;
+  fixed-columns: true;
+  spacing: 8px;
+  cycle: false;
+}
+element {
+  padding: 10px 16px;
+  spacing: 16px;
+  cursor: pointer;
+}
+element-icon {
+  size: 36px;
+}
+pie {
+  orientation: horizontal;
+  expand: false;
+  spacing: 8px;
+  padding: 0 6px;
+  children: [ textbox-t1, textbox-d1, textbox-t2, textbox-d2, textbox-t3, textbox-d3 ];
+}
+textbox-t1, textbox-t2, textbox-t3 {
+  expand: false;
+  text-color: #c8adff;
+  font: "JetBrainsMono Nerd Font Bold 10";
+}
+textbox-d1, textbox-d2, textbox-d3 {
+  expand: false;
+  text-color: #cdd4f2;
+  font: "JetBrainsMono Nerd Font 10";
+  padding: 0 16px 0 0;
+}
+textbox-t1 {
+  content: "Tab";
+}
+textbox-d1 {
+  content: "cambia de grupo";
+}
+textbox-t2 {
+  content: "Enter";
+}
+textbox-d2 {
+  content: "abre";
+}
+textbox-t3 {
+  content: "Esc";
+}
+textbox-d3 {
+  content: "cierra";
+}

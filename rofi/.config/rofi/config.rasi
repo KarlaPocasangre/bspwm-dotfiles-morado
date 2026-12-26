@@ -1,0 +1,10 @@
+configuration {
+  modi: "drun,window,run";
+  show-icons: true;
+  icon-theme: "Dracula";
+  drun-display-format: "{name}";
+  display-drun: "Abrir";
+  display-window: "Ventanas";
+  display-run: "Ejecutar";
+}
+@theme "morado"
