@@ -129,3 +129,7 @@ Tus archivos anteriores siguen en `~/.dotfiles-backup/`; cópialos de vuelta si 
 ## Créditos
 
 Dracula Icons, Kokoro, Nerd Fonts, picom, Bibata y Mint-Y son de sus autores: se descargan o se usan desde el sistema, no se redistribuyen aquí. El fondo de pantalla no está incluido.
+
+## Licencia
+
+[MIT](LICENSE). Cubre el código de este repositorio, no las piezas de terceros mencionadas arriba.
