@@ -62,7 +62,7 @@ Cada carpeta de las dos primeras filas es un paquete de [GNU Stow](https://www.g
 ## Instalación
 
 ```bash
-git clone https://github.com/KarlaPocasangre/dotfiles.git ~/dotfiles
+git clone https://github.com/KarlaPocasangre/bspwm-dotfiles-morado.git ~/dotfiles
 cd ~/dotfiles
 ./install.sh --dry-run
 ```

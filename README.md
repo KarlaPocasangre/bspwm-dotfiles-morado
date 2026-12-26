@@ -64,7 +64,7 @@ Each folder in the first two rows is a [GNU Stow](https://www.gnu.org/software/s
 ## Install
 
 ```bash
-git clone https://github.com/KarlaPocasangre/dotfiles.git ~/dotfiles
+git clone https://github.com/KarlaPocasangre/bspwm-dotfiles-morado.git ~/dotfiles
 cd ~/dotfiles
 ./install.sh --dry-run
 ```
