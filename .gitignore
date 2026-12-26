@@ -1,0 +1,85 @@
+# ── Secrets: never commit / Secretos: nunca subir ─────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.kdbx
+id_rsa*
+id_ed25519*
+id_ecdsa*
+.ssh/
+.gnupg/
+.netrc
+.git-credentials
+.gitconfig.local
+.npmrc
+.pypirc
+.aws/
+.kube/
+.docker/
+gh/hosts.yml
+credentials.json
+.credentials.json
+*token*
+*secret*
+*cookies*
+*.kwallet
+*.keyring
+NetworkManager/
+
+# ── Shell and app history / Historiales ───────────────────────
+*_history
+.lesshst
+.viminfo
+.wget-hsts
+recently-used.xbel
+bookmarks
+uso.json
+
+# ── Caches, logs, temporary files ─────────────────────────────
+.cache/
+__pycache__/
+*.py[cod]
+*.log
+*.tmp
+*.sock
+*.pid
+*.swp
+*~
+*.bak
+.DS_Store
+.directory
+.Trash-*/
+mimeinfo.cache
+
+# ── State of each machine / Estado de cada equipo ─────────────
+**/bspwm/local.sh
+**/bspwm/modo-pantallas
+**/bspwm/barra/lateral-oculta
+**/bspwm/barra/usar-anterior
+**/bspwm/musica/quitada
+**/bspwm/panel/ciudad.json
+**/bspwm/panel/fondo-fijo
+**/bspwm/panel/noche
+**/bspwm/panel/quitado
+**/bspwm/panel/sin-fijo
+
+# ── Built locally by install.sh / Se compilan al instalar ─────
+**/bspwm/musica/barras-musica
+**/bspwm/panel/ondas
+
+# ── Third-party art and fonts: generated, not redistributed ───
+# Arte y letras de terceros: se generan en cada equipo
+**/bspwm/bloqueo.png
+**/bspwm/panel/*.png
+**/bspwm/panel/*.jpg
+**/bspwm/bloqueo/*.jpg
+**/bspwm/bloqueo/*.ttf
+*.mp4
+*.webm
+*.ttf
+*.otf
+*.tar.*
+*.zip
