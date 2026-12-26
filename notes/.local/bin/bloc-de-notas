@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Abre una nota nueva en Xed, ya guardada en "Block de Notas" (Xed la autoguarda cada minuto).
+# Si la cierras vacía, se borra.
+# Con archivos como argumento, abre Xed normal (doble clic en un .txt, etc.).
+[[ $# -gt 0 ]] && exec xed "$@"
+DIR="$HOME/Documentos/Block de Notas"
+mkdir -p "$DIR"
+NOTA="$DIR/Nota $(date '+%Y-%m-%d %H-%M-%S').txt"
+: > "$NOTA"
+xed --wait "$NOTA"
+[[ -f $NOTA && ! -s $NOTA ]] && rm -f -- "$NOTA"
+exit 0
