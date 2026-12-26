@@ -1,0 +1,9 @@
+[SddmGreeterTheme]
+Name=Morado
+Description=Inicio de sesion Morado con video de Denia
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=morado
+Theme-API=2.0
