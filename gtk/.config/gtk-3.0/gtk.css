@@ -1,0 +1,3 @@
+/* Terminal: aire para que las esquinas redondas no toquen el texto.
+   Va aquí porque la terminal trae su propio margen y gana al del tema. */
+vte-terminal.terminal-screen { padding: 8px 10px; }

@@ -1,0 +1,17 @@
+[/]
+audible-bell=false
+background-color='#181626'
+background-transparency-percent=18
+bold-is-bright=false
+cursor-background-color='#c8adff'
+cursor-colors-set=true
+cursor-foreground-color='#16161e'
+font='JetBrainsMono Nerd Font 11'
+foreground-color='#d5dcfa'
+palette=['#292e42', '#f7768e', '#9ece6a', '#e0af68', '#9dbcff', '#c8adff', '#7dcfff', '#cdd4f2', '#7982a9', '#ff9db0', '#b9f27c', '#ffc777', '#b4ccff', '#dcc9ff', '#a4e0ff', '#ffffff']
+scrollbar-policy='never'
+use-system-font=false
+use-theme-colors=false
+use-theme-transparency=false
+use-transparent-background=true
+visible-name='Morado'
